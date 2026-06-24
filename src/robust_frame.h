@@ -11,9 +11,9 @@
 #include "crc8.h"
 
 namespace robust_frame {
-size_t MaxSerializedLength(const size_t data_length) noexcept;
-uint8_t* Serialize(const uint8_t* data, const size_t length, uint8_t* output, size_t* output_length) noexcept;
-void Serialize(const uint8_t* data, const size_t length, Stream& stream) noexcept;
+size_t MaxSerializedLength(size_t data_length) noexcept;
+uint8_t* Serialize(const uint8_t* data, size_t length, uint8_t* output, size_t* output_length) noexcept;
+void Serialize(const uint8_t* data, size_t length, Stream& stream) noexcept;
 
 class Parser {
  public:
