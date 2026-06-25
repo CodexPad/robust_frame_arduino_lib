@@ -64,10 +64,6 @@ void Escape(const uint8_t* data, const uint8_t data_length, Stream& stream) {
 }
 }  // namespace
 
-size_t MaxSerializedLength(const size_t data_length) noexcept {
-  return sizeof(kFrameHeader) + (data_length + 1) * 2 + sizeof(kFrameFooter);
-}
-
 uint8_t* Serialize(const uint8_t* data, const size_t length, uint8_t* output, size_t* output_length) noexcept {
   *output_length = 0;
   const auto crc = crc8::Calculate(data, length);
