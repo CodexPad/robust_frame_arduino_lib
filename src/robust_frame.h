@@ -11,7 +11,8 @@
 #include "crc8.h"
 
 namespace robust_frame {
-size_t MaxSerializedLength(size_t data_length) noexcept;
+constexpr inline size_t MaxSerializedLength(size_t data_length) noexcept { return 1 + (data_length + 1) * 2 + 1; }
+
 uint8_t* Serialize(const uint8_t* data, size_t length, uint8_t* output, size_t* output_length) noexcept;
 void Serialize(const uint8_t* data, size_t length, Stream& stream) noexcept;
 
