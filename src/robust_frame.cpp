@@ -39,15 +39,13 @@ struct FrameEnd {
 };
 #pragma pack(pop)
 
-void Escape(const uint8_t* data, const uint8_t data_length, uint8_t* buffer, size_t* buffer_length) {
+void Escape(const uint8_t* data, const uint8_t data_length, uint8_t* buffer, size_t* offset) {
   for (size_t i = 0; i < data_length; ++i) {
     if (data[i] == kFrameHeader || data[i] == kFrameFooter || data[i] == kEscapeChar) {
-      buffer[*buffer_length] = kEscapeChar;
-      buffer[*buffer_length + 1] = data[i] ^ kXorEscape;
-      *buffer_length += 2;
+      buffer[(*offset)++] = kEscapeChar;
+      buffer[(*offset)++] = data[i] ^ kXorEscape;
     } else {
-      buffer[*buffer_length] = data[i];
-      ++(*buffer_length);
+      buffer[(*offset)++] = data[i];
     }
   }
 }
@@ -62,17 +60,15 @@ void Escape(const uint8_t* data, const uint8_t data_length, Stream& stream) {
     }
   }
 }
-}  // namespace
 
-uint8_t* Serialize(const uint8_t* data, const size_t length, uint8_t* output, size_t* output_length) noexcept {
-  *output_length = 0;
-  const auto crc = crc8::Calculate(data, length);
-  output[(*output_length)++] = kFrameHeader;
-  Escape(data, length, output, output_length);
-  Escape(&crc, 1, output, output_length);
-  output[(*output_length)++] = kFrameFooter;
-  return output;
+size_t MaxSerializedLength(size_t data_length) noexcept {
+  return 1                   // header
+         + (data_length + 1  // +1 for crc
+            ) * 2 +
+         1  // footer
+      ;
 }
+}  // namespace
 
 void Serialize(const uint8_t* data, const size_t length, Stream& stream) noexcept {
   const auto crc = crc8::Calculate(data, length);
@@ -82,7 +78,20 @@ void Serialize(const uint8_t* data, const size_t length, Stream& stream) noexcep
   stream.write(kFrameFooter);
 }
 
-Parser::Parser(size_t max_payload_size) noexcept
+ByteBuffer Serialize(const uint8_t* data, const size_t length) noexcept {
+  ByteBuffer buffer = ByteBuffer(MaxSerializedLength(length));
+  size_t buffer_length = 0;
+  const auto crc = crc8::Calculate(data, length);
+
+  buffer[buffer_length++] = kFrameHeader;
+  Escape(data, length, buffer.data(), &buffer_length);
+  Escape(&crc, 1, buffer.data(), &buffer_length);
+  buffer[buffer_length++] = kFrameFooter;
+  buffer.set_length(buffer_length);
+  return buffer;
+}
+
+Parser::Parser(const size_t max_payload_size) noexcept
     : max_payload_size_(max_payload_size),
       data_(new uint8_t[max_payload_size + 1]  // +1 for CRC
       ) {}

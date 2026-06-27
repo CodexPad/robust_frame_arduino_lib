@@ -11,7 +11,7 @@ void setup() {
 }
 
 void loop() {
-  static int s_count = 0;
+  static uint32_t s_count = 0;
   Serial.println(s_count++);
 
   const size_t data_length = random(1, kMaxPayloadSize);
@@ -20,12 +20,10 @@ void loop() {
     data[i] = random(0xFF);
   }
 
-  uint8_t frame_buffer[robust_frame::MaxSerializedLength(sizeof(data))] = {0};
-  size_t frame_length = 0;
-  robust_frame::Serialize(data, data_length, frame_buffer, &frame_length);
+  auto buffer = robust_frame::Serialize(data, data_length);
 
-  for (size_t i = 0; i < frame_length; i++) {
-    g_parser.Process(frame_buffer[i]);
+  for (size_t i = 0; i < buffer.length(); i++) {
+    g_parser.Process(buffer[i]);
 
     if (g_parser.is_complete()) {
       if (g_parser.data_length() != data_length) {
